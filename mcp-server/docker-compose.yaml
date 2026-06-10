@@ -1,0 +1,18 @@
+services:
+  astatine:
+    build: .
+    pull_policy: build
+    platform: linux/amd64
+    container_name: mcp-server
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      - PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    env_file:
+      - .env
+    # volumes:
+    #   - ./amass/config.yaml:/root/.config/amass/config.yaml #:ro
+    #   - ./amass/datasources.yaml:/root/.config/amass/datasources.yaml:ro

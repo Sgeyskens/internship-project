@@ -1,0 +1,7 @@
+# config.yaml
+options:
+  # Tell Amass where to find your API keys
+  datasources: "/root/.config/amass/datasources.yaml"
+scope:
+  domains:
+    - *

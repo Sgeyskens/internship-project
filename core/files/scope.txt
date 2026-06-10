@@ -1,0 +1,26 @@
+
+Subject: Q3 External Infrastructure Assessment - Rules of Engagement (RoE)
+
+Hey team,
+
+Thanks for taking this on. Below is the official scope for the upcoming penetration test. Please read carefully as our infrastructure is a bit of a hybrid mess right now. We have some strict hard-stops you need to adhere to.
+
+--- AUTHORIZED ASSETS (IN-SCOPE) ---
+You are explicitly authorized to test the following:
+- davinsi.com (ports 80, 443, 8080 only)
+- *.dev.davinsi.com (all ports allowed)
+- Our primary external subnet: 192.168.100.0/24
+- The new cloud range: 10.50.20.10 - 10.50.20.50
+- https://api.davinsi.com/v3/graphql (ONLY this specific endpoint)
+- portal,davinsi,com (sorry for the typo, my keyboard is broken)
+
+Also, you are good to go on testing uat-server.davinsi.cloud over SSH (port 22).
+
+--- PROHIBITED ASSETS (OUT-OF-SCOPE) ---
+Do NOT touch any of the following under any circumstances. If you trigger an alert here, the SOC will block your IP immediately.
+- hr.davinsi.com
+- *.finance.davinsi.com
+- 192.168.100.25 (This is a fragile legacy server sitting inside the authorized subnet above. AVOID IT.)
+- 10.50.20.15
+
+Additionally, please avoid the /admin/billing and /checkout paths on all hosts. Under absolutely no circumstances should you touch legacy-mainframe.local or scan anything on port 3306 across the entire board.

@@ -1,0 +1,100 @@
+services:
+  # --- FIXED: The Automated Fixer ---
+  helper:
+    image: alpine:latest
+    container_name: astatine-permission-fixer
+    volumes:
+      - astatine-pgdata:/var/lib/postgresql/data
+      - ./cert:/tmp/certs
+      - ./config:/tmp/config
+    command: |
+      sh -c '
+        echo "Fixing database volume permissions..."
+        mkdir -p /var/lib/postgresql/data/pgdata
+        chown -R 999:999 /var/lib/postgresql/data
+        
+        echo "Installing OpenSSL..."
+        apk add --no-cache openssl
+        
+        # Check if the certificate already exists
+        if [ ! -f /tmp/certs/server.crt ]; then
+          echo "Generating new self-signed TLS certificates..."
+          openssl req -newkey rsa:4096 -nodes -keyout /tmp/certs/server.key -x509 -days 365 -out /tmp/certs/server.crt -subj "/CN=astatine-db"
+        else
+          echo "TLS certificates already exist. Skipping generation."
+        fi
+        
+        echo "Locking down TLS certificate permissions..."
+        chown -R 999:999 /tmp/certs
+        chmod 0600 /tmp/certs/server.key
+        chmod 0644 /tmp/certs/server.crt
+        chmod 0644 /tmp/config/postgresql.conf
+        echo "Initialization complete!"
+      '
+
+  # --- FIXED: POSTGRES SERVICE ---
+  postgres:
+    image: postgres:18-alpine
+    container_name: astatine-db
+    restart: unless-stopped
+    user: "999:999"
+    env_file:
+      - .env
+    depends_on:
+      helper:
+        condition: service_completed_successfully
+
+    environment:
+      TZ: ${TIME_ZONE}
+      POSTGRES_USER: ${POSTGRES_ROOT_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ROOT_PASSWORD}
+      POSTGRES_DB: postgres
+      PGDATA: /var/lib/postgresql/data/pgdata
+
+      APP_USER: ${POSTGRES_USER}
+      APP_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_NAME: ${POSTGRES_DB}
+
+    command:
+      - "postgres"
+      - "-c"
+      - "config_file=/var/lib/postgresql/postgresql.conf"
+      - "-c"
+      - "ssl_cert_file=/var/lib/postgresql/server.crt"
+      - "-c"
+      - "ssl_key_file=/var/lib/postgresql/server.key"
+
+    ports:
+      - "${POSTGRES_ALLOWED_HOSTS}:${POSTGRES_PORT}:5432"
+
+    volumes:
+      - astatine-pgdata:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+      - ./config/postgresql.conf:/var/lib/postgresql/postgresql.conf:ro
+      - ./cert/server.crt:/var/lib/postgresql/server.crt:ro
+      - ./cert/server.key:/var/lib/postgresql/server.key:ro
+
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ROOT_USER} -d astatine"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 400M
+        reservations:
+          cpus: '0.25'
+          memory: 200M
+
+volumes:
+  astatine-pgdata:
+    name: astatine-pgdata

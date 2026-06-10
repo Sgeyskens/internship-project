@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "astatine": {
+      "transport_type": "sse",
+      "enabled": true,
+      "sse_url": "http://mcp-server:5000/sse",
+      "timeout": 30000
+      }
+    }
+}

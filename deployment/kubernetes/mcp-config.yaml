@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-config
+  namespace: astatine
+data:
+  mcp_server.json: |
+    {
+      "mcpServers": {
+        "astatine": {
+          "transport_type": "sse",
+          "enabled": true,
+          "sse_url": "http://mcp-server:5000/sse",
+          "timeout": 30000
+          }
+        }
+    }

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astatine Pro | Automated Pentesting</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+    <!-- Login Overlay -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <div class="brand" style="justify-content: center; margin-bottom: 20px; font-size: 1.5em;">
+                <i class="fas fa-shield-halved"></i>
+                <span>Astatine <span class="pro-tag">PRO</span></span>
+            </div>
+            <h2 style="text-align: center; margin-bottom: 20px;">Secure Login</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="label">Username</label>
+                    <input type="text" id="login-username" placeholder="Enter username" required>
+                </div>
+                <div class="form-group">
+                    <label class="label">Password</label>
+                    <input type="password" id="login-password" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="primary-btn" style="width: 100%; margin-top: 10px;">Login</button>
+            </form>
+            <div id="login-error" class="text-error" style="display: none; text-align: center; margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <nav class="top-nav" id="main-nav" style="display: none;">
+        <div class="container nav-container">
+            <div class="brand">
+                <i class="fas fa-shield-halved"></i>
+                <span>Astatine <span class="pro-tag">PRO</span></span>
+            </div>
+            <div class="nav-links">
+                <a href="javascript:void(0)" class="nav-link active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</a>
+                <a href="javascript:void(0)" class="nav-link" data-tab="plan" onclick="switchTab('plan')">Execution Plan</a>
+                <a href="javascript:void(0)" class="nav-link" data-tab="scope" onclick="switchTab('scope')">Scope Manager</a>
+                <a href="javascript:void(0)" class="nav-link" data-tab="report" onclick="switchTab('report')">Report</a>
+                <a href="javascript:void(0)" class="nav-link" data-tab="settings" onclick="switchTab('settings')">Settings</a>
+            </div>
+            <div class="nav-actions">
+                <div class="status-indicator">
+                    <span class="status-dot" id="api-status-dot"></span>
+                    <span id="api-status-text">API Offline</span>
+                </div>
+                <button id="theme-toggle" class="icon-btn" title="Toggle Theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button id="logout-btn" class="icon-btn" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="content-area" id="main-content" style="display: none;">
+        <div class="container">
+
+            <!-- Dashboard Tab -->
+            <div id="tab-dashboard" class="tab-pane active">
+                <section class="hero-status">
+                    <div class="node-info">
+                        <label>Current Node</label>
+                        <h2 id="current-node-display">IDLE</h2>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div id="main-progress" class="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <span id="progress-percent" class="muted">0% Complete</span>
+                    </div>
+                    <div class="quick-actions">
+                        <button id="start-btn" class="primary-btn">
+                            <i class="fas fa-play"></i> Start Workflow
+                        </button>
+                    </div>
+                </section>
+
+                <div class="dashboard-grid">
+                    <div class="col-main">
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-comments"></i> AI Assistant (HITL)</h3>
+                            </div>
+                            <div class="card-body chat-body" id="chat-messages"></div>
+                            <div class="card-footer chat-input-area">
+                                <input type="text" id="chat-input" placeholder="Instruct the agent...">
+                                <button id="send-chat-btn"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-side">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-crosshairs"></i> Target Scope</h3>
+                                <button class="icon-btn small-btn" id="edit-scope-btn"><i class="fas fa-edit"></i></button>
+                            </div>
+                            <div class="card-body">
+                                <div id="scope-summary" class="summary-list">
+                                    <p class="muted">No scope defined.</p>
+                                </div>
+                                <button onclick="switchTab('scope')" class="outline-btn full-width mt-10">Manage Details</button>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-line"></i> Metrics</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="metrics-grid">
+                                    <div class="metric-item"><span class="label">Tokens</span><span class="value" id="metric-tokens">0</span></div>
+                                    <div class="metric-item"><span class="label">Cost</span><span class="value" id="metric-cost">$0.00</span></div>
+                                    <div class="metric-item"><span class="label">Steps</span><span class="value" id="metric-steps">0</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Execution Plan Tab -->
+            <div id="tab-plan" class="tab-pane">
+                <div class="card" style="margin-top: 25px;">
+                    <div class="card-header">
+                        <h3><i class="fas fa-map-location-dot"></i> Execution Plan</h3>
+                        <button class="icon-btn small-btn" id="refresh-plan-btn"><i class="fas fa-sync"></i></button>
+                    </div>
+                    <div class="card-body">
+                        <div id="plan-container" class="plan-feed">
+                            <div class="empty-state">
+                                <i class="fas fa-clipboard-list"></i>
+                                <p>No plan generated yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scope Manager Tab -->
+            <div id="tab-scope" class="tab-pane">
+                <div class="hero-status" style="margin-top: 0; padding: 20px;">
+                    <div class="node-info">
+                        <label>Scope Intelligence</label>
+                        <h2>Manager</h2>
+                    </div>
+                    <div class="header-actions">
+                        <button onclick="saveScopeEdits()" class="primary-btn"><i class="fas fa-save"></i> Save & Sync</button>
+                        <button onclick="fetchScope()" class="secondary-btn"><i class="fas fa-sync"></i> Refresh</button>
+                    </div>
+                </div>
+
+                <div class="scope-manager-container">
+                    <!-- Authorized Whitelist - PRIMARY -->
+                    <div class="card" style="border-top: 4px solid var(--success-color);">
+                        <div class="card-header">
+                            <h3><i class="fas fa-check-circle" style="color: var(--success-color)"></i> Authorized Assets (Whitelist)</h3>
+                            <button onclick="addScopeItem('white_list')" class="primary-btn small-btn"><i class="fas fa-plus"></i> Add Asset</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="whitelist-items" class="scope-items-list">
+                                <!-- Dynamic Items -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Prohibited Blacklist - SECONDARY -->
+                    <div class="card" style="border-top: 4px solid var(--error-color);">
+                        <div class="card-header">
+                            <h3><i class="fas fa-ban" style="color: var(--error-color)"></i> Prohibited Assets (Blacklist)</h3>
+                            <button onclick="addScopeItem('black_list')" class="secondary-btn small-btn"><i class="fas fa-plus"></i> Add Exclusion</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="blacklist-items" class="scope-items-list">
+                                <!-- Dynamic Items -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Tab -->
+            <div id="tab-report" class="tab-pane">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-file-contract"></i> Pentest Report</h2>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <button id="download-report-btn" class="primary-btn small-btn" disabled><i class="fas fa-download"></i> Download MD</button>
+                            <button id="download-pdf-btn" class="primary-btn small-btn" disabled style="background-color: #dc3545;"><i class="fas fa-file-pdf"></i> Download PDF</button>
+                        </div>
+                    </div>
+                    <div class="card-body report-content" id="report-view"></div>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div id="tab-settings" class="tab-pane">
+                <div class="card" style="margin-top: 25px;">
+                    <div class="card-header">
+                        <h3><i class="fas fa-brain"></i> Engine Settings</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Provider</label>
+                            <select id="setting-provider">
+                                <option value="gemini">Google Gemini</option>
+                                <option value="openai">OpenAI</option>
+                                <option value="anthropic">Anthropic</option>
+                                <option value="custom">Custom</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">API Key</label>
+                            <input type="password" id="setting-api-key" placeholder="Enter API Key">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Model</label>
+                            <input type="text" id="setting-model" placeholder="Model ID">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Temperature</label>
+                            <input type="number" step="0.1" id="setting-temperature" placeholder="0.7">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Max Tokens</label>
+                            <input type="number" id="setting-max-tokens" placeholder="5000">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Top P</label>
+                            <input type="number" step="0.1" id="setting-top-p" placeholder="1.0">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Top K</label>
+                            <input type="number" id="setting-top-k" placeholder="40">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Base URL (Custom Providers)</label>
+                            <input type="text" id="setting-base-url" placeholder="http://localhost:11434/v1">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">GCP Project</label>
+                            <input type="text" id="setting-project" placeholder="GCP Project ID">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">GCP Location</label>
+                            <input type="text" id="setting-location" placeholder="us-central1">
+                        </div>
+                        <div class="form-group" style="max-width: 400px;">
+                            <label class="label">Cost Per Token (in USD)</label>
+                            <input type="number" step="0.0000001" id="setting-token-cost" placeholder="0.0000002" value="0.0000002">
+                        </div>
+                        <button id="save-settings-btn" class="secondary-btn" style="width: 400px;">Update Settings</button>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 25px;">
+                    <div class="card-header"><h2>System Configuration</h2></div>
+                    <div class="card-body"><p class="muted">Advanced configuration coming soon.</p></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Scope Modal -->
+    <div id="scope-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Raw Scope Entry</h3><button class="close-modal">&times;</button></div>
+            <div class="modal-body">
+                <label class="label">Paste raw text or rules</label>
+                <textarea id="scope-raw-input" placeholder="e.g. 192.168.1.1/24"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="fill-mock-btn" class="outline-btn small-btn" style="margin-right: auto;">Load Template</button>
+                <button id="submit-scope-btn" class="primary-btn">Parse & Upload</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="error-toast" class="toast error">
+        <i class="fas fa-info-circle"></i>
+        <span id="error-message"></span>
+    </div>
+
+    <script src="app.js?v=6"></script>
+</body>
+</html>

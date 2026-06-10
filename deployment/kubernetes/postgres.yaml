@@ -1,0 +1,139 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: astatine
+  labels:
+    app: postgres
+spec:
+  ports:
+    - port: 5432
+      name: postgres
+  clusterIP: None
+  selector:
+    app: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: astatine
+spec:
+  serviceName: "postgres"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      securityContext:
+        fsGroup: 999
+        runAsUser: 999
+        runAsGroup: 999
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "400Mi"
+            requests:
+              cpu: "250m"
+              memory: "200Mi"
+          env:
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: astatine-config
+                  key: TIME_ZONE
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: astatine-secrets
+                  key: POSTGRES_ROOT_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: astatine-secrets
+                  key: POSTGRES_ROOT_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: astatine-config
+                  key: POSTGRES_DB
+            # CHANGED: Added a sub-directory to ensure the volume root is clean
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata/db
+            - name: APP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: astatine-secrets
+                  key: POSTGRES_USER
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: astatine-secrets
+                  key: POSTGRES_PASSWORD
+          ports:
+            - containerPort: 5432
+              name: postgres
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+            - name: db-init
+              mountPath: /docker-entrypoint-initdb.d
+            - name: pg-run
+              mountPath: /var/run/postgresql
+            - name: postgres-config
+              mountPath: /etc/postgresql/postgresql.conf
+              subPath: postgresql.conf
+          # Passing config file via args
+          args: ["-c", "config_file=/etc/postgresql/postgresql.conf"]
+          # Fixed Probes: Using the actual DB name and higher tolerance
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U $POSTGRES_USER -d $POSTGRES_DB
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U $POSTGRES_USER -d $POSTGRES_DB
+            initialDelaySeconds: 20
+            periodSeconds: 10
+      volumes:
+        - name: pg-run
+          emptyDir: {}
+        - name: db-init
+          configMap:
+            name: astatine-db-config
+            items:
+              - key: 00-init.sh
+                path: 00-init.sh
+              - key: 01-init.sql
+                path: 01-init.sql
+            defaultMode: 0755
+        - name: postgres-config
+          configMap:
+            name: astatine-db-config
+            items:
+              - key: postgresql.conf
+                path: postgresql.conf
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

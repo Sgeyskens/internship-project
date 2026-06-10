@@ -1,0 +1,80 @@
+# .dockerignore for MCP Server
+# Reduces image size and prevents secrets from being included
+
+# Version control
+.git
+.gitignore
+.gitattributes
+.github
+
+# Node.js
+node_modules/
+npm-debug.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.npm/
+.eslintcache
+.node_repl_history
+*.tgz
+
+# IDE and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+.env.production.local
+*.pem
+*.key
+*.crt
+*.pfx
+.ssl/
+
+# Testing and documentation
+coverage/
+.nyc_output/
+test/
+tests/
+*.md
+!README.md
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Development files
+.editorconfig
+.prettierrc
+.eslintrc*
+tsconfig.json
+webpack.config.js
+babel.config.js
+
+# Temporary and build
+tmp/
+temp/
+dist/
+build/
+*.tmp
+
+# Development dependencies (if separating)
+devDependencies
